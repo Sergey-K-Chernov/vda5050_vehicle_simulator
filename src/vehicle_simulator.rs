@@ -293,7 +293,7 @@ impl VehicleSimulator {
 
     fn handle_order_update(&mut self, order_request: Order) {
         if order_request.order_update_id > self.state.order_update_id {
-            if !self.can_accept_new_order() {
+            if !self.can_accept_new_order() { // Туть.
                 return;
             }
 
@@ -489,9 +489,24 @@ impl VehicleSimulator {
         if self.state.agv_position.is_none() || self.state.node_states.is_empty() {
             return;
         }
-
-        // Remove completed nodes
+        
+        // Remove completed nodes and make agv stay on node
         if self.state.node_states.len() == 1 {
+            if let Some(agv_pos) = &mut self.state.agv_position {
+                if let Some(pos) = self.state.node_states[0].node_position.as_ref() {
+                    agv_pos.x = pos.x;
+                    agv_pos.y = pos.y;
+                    agv_pos.theta = match pos.theta {
+                        Some(theta) => theta,
+                        None => 0.0,
+                    };
+                }
+            }
+
+            if let Some(agv_pos) = &self.state.agv_position {
+                self.visualization.agv_position = Some(agv_pos.clone());
+            }
+
             self.state.node_states.remove(0);
             return;
         }
