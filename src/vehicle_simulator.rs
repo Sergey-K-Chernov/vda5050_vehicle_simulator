@@ -293,12 +293,12 @@ impl VehicleSimulator {
 
     fn handle_order_update(&mut self, order_request: Order) {
         if order_request.order_update_id > self.state.order_update_id {
-            if !self.can_accept_new_order() { // Туть.
+            if !self.can_accept_order_update(&order_request) {
                 return;
             }
 
             self.state.action_states.clear();
-            self.accept_order(order_request);
+            self.accept_order_update(order_request);
         } else {
             self.reject_order("Order update ID is lower than current".to_string());
         }
@@ -314,6 +314,31 @@ impl VehicleSimulator {
 
         if !self.is_vehicle_close_to_last_released_node() {
             self.reject_order("Vehicle is not close enough to last released node".to_string());
+            return false;
+        }
+
+        true
+    }
+
+    fn can_accept_order_update(&self, order_request: &Order) -> bool {
+        let stitching_node = match self.order.as_ref().unwrap().nodes.iter().rfind(|node| node.released) {
+            Some(node) => node,
+            None => {
+                self.reject_order("No released nodes in current order".to_string());
+                return false;
+            },
+        };
+
+        let first_next_node = &order_request.nodes[0];
+
+        if !first_next_node.released {
+            self.reject_order("No released nodes order update".to_string());
+            return false;
+        }
+
+        if (stitching_node.node_id != first_next_node.node_id) ||
+           (stitching_node.sequence_id != first_next_node.sequence_id) {
+            self.reject_order("Stitching failed: node mismatch".to_string());
             return false;
         }
 
@@ -363,6 +388,24 @@ impl VehicleSimulator {
         self.process_order_edges();
     }
 
+    fn accept_order_update(&mut self, order_request: Order) {
+        println!("Accepting order update: {}/{}", order_request.order_id, order_request.order_update_id);
+
+        self.clear_horizon();
+        self.state.order_update_id = self.order.as_ref().unwrap().order_update_id;
+        self.process_order_update_nodes(&order_request);
+        self.process_order_update_edges(&order_request);
+    }
+
+    fn clear_horizon(&mut self) {
+        let order = self.order.as_mut().unwrap(); 
+        order.nodes.retain(|node| node.released);
+        order.edges.retain(|edge|edge.released);
+
+        self.state.node_states.retain(|node|node.released);
+        self.state.edge_states.retain(|edge|edge.released);
+    }
+
     fn process_order_nodes(&mut self) {
         let order = self.order.as_ref().unwrap();
         let nodes = order.nodes.clone();
@@ -383,9 +426,56 @@ impl VehicleSimulator {
         }
     }
 
+    fn process_order_update_nodes(&mut self, order_request: &Order) {
+        let nodes = order_request.nodes.clone();      
+        for node in &nodes {
+            let last_released_node_seq_id = match self.state.node_states.iter().find(|node| node.released) {
+                Some(node) => node.sequence_id,
+                None => 0
+            };
+            // Don't put stitching node second time
+            if node.sequence_id == last_released_node_seq_id {
+                continue;
+            }
+
+            let node_state = NodeState {
+                node_id: node.node_id.clone(),
+                sequence_id: node.sequence_id.clone(),
+                released: node.released.clone(),
+                node_description: node.node_description.clone(),
+                node_position: node.node_position.clone(),
+            };
+            self.state.node_states.push(node_state);
+
+            // Add node actions
+            for action in &node.actions {
+                self.add_action_state(action);
+            }
+        }
+    }
+
     fn process_order_edges(&mut self) {
         let order = self.order.as_ref().unwrap();
         let edges = order.edges.clone();
+        for edge in &edges {
+            let edge_state = EdgeState {
+                edge_id: edge.edge_id.clone(),
+                sequence_id: edge.sequence_id.clone(),
+                released: edge.released.clone(),
+                edge_description: edge.edge_description.clone(),
+                trajectory: edge.trajectory.clone(),
+            };
+            self.state.edge_states.push(edge_state);
+
+            // Add edge actions
+            for action in &edge.actions {
+                self.add_action_state(action);
+            }
+        }
+    }
+
+    fn process_order_update_edges(&mut self, order_request: &Order) {
+        let edges = order_request.edges.clone();
         for edge in &edges {
             let edge_state = EdgeState {
                 edge_id: edge.edge_id.clone(),
