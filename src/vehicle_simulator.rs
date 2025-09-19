@@ -321,6 +321,10 @@ impl VehicleSimulator {
     }
 
     fn can_accept_order_update(&self, order_request: &Order) -> bool {
+        for node in self.order.as_ref().unwrap().nodes.clone() {
+            println!("{}: {}, {}", node.node_id, node.sequence_id, node.released);    
+        }
+        
         let stitching_node = match self.order.as_ref().unwrap().nodes.iter().rfind(|node| node.released) {
             Some(node) => node,
             None => {
@@ -427,6 +431,7 @@ impl VehicleSimulator {
     }
 
     fn process_order_update_nodes(&mut self, order_request: &Order) {
+        let order = self.order.as_mut().unwrap();
         let nodes = order_request.nodes.clone();      
         for node in &nodes {
             let last_released_node_seq_id = match self.state.node_states.iter().find(|node| node.released) {
@@ -438,6 +443,11 @@ impl VehicleSimulator {
                 continue;
             }
 
+            {
+                let order = self.order.as_mut().unwrap();
+                order.nodes.push(node.clone());
+            }
+            
             let node_state = NodeState {
                 node_id: node.node_id.clone(),
                 sequence_id: node.sequence_id.clone(),
@@ -477,6 +487,11 @@ impl VehicleSimulator {
     fn process_order_update_edges(&mut self, order_request: &Order) {
         let edges = order_request.edges.clone();
         for edge in &edges {
+            {
+                let order = self.order.as_mut().unwrap();
+                order.edges.push(edge.clone());
+            }
+
             let edge_state = EdgeState {
                 edge_id: edge.edge_id.clone(),
                 sequence_id: edge.sequence_id.clone(),
