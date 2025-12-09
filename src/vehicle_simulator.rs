@@ -396,7 +396,7 @@ impl VehicleSimulator {
         println!("Accepting order update: {}/{}", order_request.order_id, order_request.order_update_id);
 
         self.clear_horizon();
-        self.state.order_update_id = self.order.as_ref().unwrap().order_update_id;
+        self.state.order_update_id = order_request.order_update_id;
         self.process_order_update_nodes(&order_request);
         self.process_order_update_edges(&order_request);
     }
