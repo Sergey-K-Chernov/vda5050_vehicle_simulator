@@ -1,18 +1,18 @@
 [mqtt_broker]
 host = "localhost"
 port = "1883"
-vda_interface = "uagv"
+vda_interface = "VDA"
 
 [vehicle]
-serial_number = "s1"
-manufacturer = "rikeb"
-vda_version = "v2"
+serial_number = "No"
+manufacturer = "HikRobot"
+vda_version = "V2.0.0"
 vda_full_version = "2.0.0"
 
 [settings]
-map_id = "webots"
+map_id = "GG"
 state_frequency = 1
-visualization_frequency = 1
+visualization_frequency = 5
 action_time = 1.0
 robot_count = 1
 speed = 0.05
