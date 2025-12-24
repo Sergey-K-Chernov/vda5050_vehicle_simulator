@@ -106,9 +106,9 @@ impl VehicleSimulator {
             loads: vec![],
             errors: vec![],
             battery_state: BatteryState {
-                battery_charge: 100.0,
-                battery_voltage: None,
-                battery_health: None,
+                battery_charge: 98.0,
+                battery_voltage: Some(28.9),
+                battery_health: Some(95),
                 charging: false,
                 reach: None,
             },
